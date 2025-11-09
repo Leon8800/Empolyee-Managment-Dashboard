@@ -1,0 +1,136 @@
+﻿@page "/employees"
+@inject IEmployeeService EmployeeService
+@inject IJSRuntime JSRuntime 
+
+
+@using Empolyee_Managment_Dashboard.Services 
+
+<h3>Employee List 📝</h3>
+
+<div class="row mb-3">
+    <div class="col-md-4">
+        <input type="text" class="form-control" placeholder="Search by Name or Department" 
+               @bind="searchTerm" @oninput="FilterEmployees" />
+    </div>
+    <div class="col-md-8 text-end">
+        <button class="btn btn-primary" @onclick="OpenAddEmployeeForm">
+            ➕ Add New Employee
+        </button>
+    </div>
+</div>
+
+@if (FilteredEmployees == null || !FilteredEmployees.Any())
+{
+    <p><em>No employees found.</em></p>
+}
+else
+{
+    <table class="table table-hover table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Salary</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var emp in FilteredEmployees)
+            {
+                <tr>
+                    <Component1 />
+                    <Component2 />
+                    <td>@<Component6 /></td>
+                    <td>
+                        <Component4 />
+                    </td>
+                    <td>
+                        <Component5 />
+                        <button class="btn btn-sm btn-danger"
+                                @onclick="() => DeleteEmployee(emp.Id, emp.Name)">
+                            🗑️ Delete
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@* EmployeeForm কম্পোনেন্ট (RZ10012 এর সমাধান) *@
+<EmployeeForm @ref="EmployeeFormComponent" 
+              IsVisible="isFormVisible" 
+              OnClose="CloseForm" 
+              OnSave="HandleSave" />
+
+@code {
+    private List<Employee> Employees { get; set; } = new List<Employee>();
+    private List<Employee> FilteredEmployees { get; set; } = new List<Employee>();
+    private string searchTerm = string.Empty;
+    private bool isFormVisible = false;
+    private EmployeeForm EmployeeFormComponent; 
+
+    protected override void OnInitialized()
+    {
+        LoadEmployees();
+    }
+
+    private void LoadEmployees()
+    {
+        Employees = EmployeeService.GetAllEmployees();
+        FilterEmployees();
+    }
+
+    private void FilterEmployees()
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            FilteredEmployees = Employees;
+        }
+        else
+        {
+            string lowerSearch = searchTerm.ToLower();
+            FilteredEmployees = Employees
+                .Where(e => e.Name.ToLower().Contains(lowerSearch) || 
+                            e.Department.ToLower().Contains(lowerSearch))
+                .ToList();
+        }
+        StateHasChanged();
+    }
+
+    private void OpenAddEmployeeForm()
+    {
+        EmployeeFormComponent.InitializeNewEmployee();
+        isFormVisible = true;
+    }
+
+    private void OpenEditEmployeeForm(int id)
+    {
+        var employeeToEdit = EmployeeService.GetEmployeeById(id);
+        EmployeeFormComponent.InitializeForEdit(employeeToEdit);
+        isFormVisible = true;
+    }
+
+    private void CloseForm()
+    {
+        isFormVisible = false;
+    }
+
+    private void HandleSave(Employee savedEmployee)
+    {
+        LoadEmployees();
+        isFormVisible = false;
+    }
+
+    private async Task DeleteEmployee(int id, string name)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete employee: {name}?");
+
+        if (confirmed)
+        {
+            EmployeeService.DeleteEmployee(id);
+            LoadEmployees();
+        }
+    }
+}
