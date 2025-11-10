@@ -39,14 +39,19 @@ else
             @foreach (var emp in FilteredEmployees)
             {
                 <tr>
-                    <Component1 />
-                    <Component2 />
-                    <td>@<Component6 /></td>
+                    <td>@emp.Name</td>
+                    <td>@emp.Department</td>
+                    <td>$@emp.Salary.ToString("N2")</td>
                     <td>
-                        <Component4 />
+                        <span class="badge @(emp.Status == "Active" ? "bg-success" : "bg-secondary")">
+                            @emp.Status
+                        </span>
                     </td>
                     <td>
-                        <Component5 />
+                        <button class="btn btn-sm btn-warning me-2"
+                                @onclick="() => OpenEditEmployeeForm(emp.Id)">
+                            ✏️ Edit
+                        </button>
                         <button class="btn btn-sm btn-danger"
                                 @onclick="() => DeleteEmployee(emp.Id, emp.Name)">
                             🗑️ Delete

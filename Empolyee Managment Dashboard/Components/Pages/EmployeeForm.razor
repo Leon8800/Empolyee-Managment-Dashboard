@@ -1,5 +1,100 @@
-﻿<h3>EmployeeForm</h3>
+﻿@inject IEmployeeService EmployeeService
+@using Empolyee_Managment_Dashboard.Services
+
+@if (IsVisible)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(IsEditMode ? "Edit Employee" : "Add New Employee")</h5>
+                    <button type="button" class="btn-close" @onclick="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="CurrentEmployee" OnValidSubmit="Save">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="mb-3">
+                            <label class="form-label">Name</label>
+                            <InputText class="form-control" @bind-Value="CurrentEmployee.Name" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Department</label>
+                            <InputText class="form-control" @bind-Value="CurrentEmployee.Department" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Salary</label>
+                            <InputNumber class="form-control" @bind-Value="CurrentEmployee.Salary" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Status</label>
+                            <InputSelect class="form-select" @bind-Value="CurrentEmployee.Status">
+                                <option value="">Select Status</option>
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @onclick="Close">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<Employee> OnSave { get; set; }
 
+    private Employee CurrentEmployee { get; set; } = new Employee();
+    private bool IsEditMode { get; set; }
+
+    public void InitializeNewEmployee()
+    {
+        CurrentEmployee = new Employee();
+        IsEditMode = false;
+        StateHasChanged();
+    }
+
+    public void InitializeForEdit(Employee employee)
+    {
+        CurrentEmployee = new Employee
+        {
+            Id = employee.Id,
+            Name = employee.Name,
+            Salary = employee.Salary,
+            Department = employee.Department,
+            Status = employee.Status
+        };
+        IsEditMode = true;
+        StateHasChanged();
+    }
+
+    private async Task Save()
+    {
+        if (IsEditMode)
+        {
+            EmployeeService.UpdateEmployee(CurrentEmployee);
+        }
+        else
+        {
+            EmployeeService.AddEmployee(CurrentEmployee);
+        }
+
+        await OnSave.InvokeAsync(CurrentEmployee);
+    }
+
+    private async Task Close()
+    {
+        await OnClose.InvokeAsync();
+    }
 }
