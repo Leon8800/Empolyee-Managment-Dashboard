@@ -1,5 +1,4 @@
-﻿using EmployeeManagement.Models;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 
 namespace Empolyee_Managment_Dashboard.Services 
